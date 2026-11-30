@@ -17,7 +17,6 @@ import base64
 import binascii
 import os
 import sys
-import tempfile
 
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
@@ -66,19 +65,10 @@ def load_image_bytes(script_dir):
 def write_atomically(path, data):
     parent = os.path.dirname(os.path.abspath(path))
     os.makedirs(parent, exist_ok=True)
-    fd, tmp_path = tempfile.mkstemp(dir=parent, prefix=".entry-", suffix=".tmp")
-    try:
-        with os.fdopen(fd, "wb") as f:
-            f.write(data)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp_path, path)
-    except BaseException:
-        try:
-            os.unlink(tmp_path)
-        except OSError:
-            pass
-        raise
+    tmp_path = path + ".tmp"
+    with open(tmp_path, "wb") as f:
+        f.write(data)
+    os.replace(tmp_path, path)
 
 
 def main():
